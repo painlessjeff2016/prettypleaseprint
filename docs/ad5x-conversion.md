@@ -15,9 +15,9 @@ migration has been performed by this work.
 The worker image bundles the exact **reviewed commit** of
 [painlessjeff2016/3MF-to-AD5X](https://github.com/painlessjeff2016/3MF-to-AD5X):
 
-`4c2ba9317b5501ace35eb87a229e2165dfc65fe5`
+`b640feeafeb76a27fd32dada3fac0ff79969daa0`
 
-This commit contains the HueForge fix that understands per-layer
+This commit remaps painted filament states (including subdivided triangles) when compacting palettes, updates the bundled adaptive purge profile, and contains the HueForge fix that understands per-layer
 `tool_change` commands without pruning referenced filament slots. It also
 contains the owner's tested AD5X KilnOS Adaptive Purge template:
 `LED_ON` + `PRINT_START` at print start,

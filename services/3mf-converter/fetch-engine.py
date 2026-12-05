@@ -16,10 +16,10 @@ import sys
 from urllib.request import urlopen
 
 SOURCE_REPO = "painlessjeff2016/3MF-to-AD5X"
-REVISION = "4c2ba9317b5501ace35eb87a229e2165dfc65fe5"
+REVISION = "b640feeafeb76a27fd32dada3fac0ff79969daa0"
 SHA256 = {
-    "bambu2ad5x.py": "14cb2226b625ac99e3eb2b9c5cba16d7fba62ae9b29bb98864c9be29a2a55a64",
-    "ad5x_template.json": "748feba3ee59e0bf2aeeaa6ce0c5feaec52fc212d03a20b0e37cbe12758d3827",
+    "bambu2ad5x.py": "79e14ab7b9eea50d4871750159c0a4ebcb89aa383139df4f9840cb5aeccfb4a1",
+    "ad5x_template.json": "aa10d102cde68a20bfab6769f52c6621ef62f13539796d98e9ee20d0686f1e40",
     "LICENSE": "9792c3346386090c9912c1650951afadf098ec031ab59b1b65b79a29439a03e4",
 }
 
