@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../../../../lib/content-disposition";
 import { NextResponse } from "next/server";
 import { Readable } from "node:stream";
 import { currentUser, storyRef } from "@/lib/authz";
@@ -61,7 +62,7 @@ export async function GET(
     headers: {
       "content-type": kind === "model" ? "model/3mf" : "text/plain; charset=utf-8",
       "content-length": String(file.size),
-      "content-disposition": `attachment; filename="${filename}"`,
+      "content-disposition": contentDisposition(filename),
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
     },

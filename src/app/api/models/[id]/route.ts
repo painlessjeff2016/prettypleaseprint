@@ -1,3 +1,4 @@
+import { contentDisposition } from "../../../../lib/content-disposition";
 import { NextResponse } from "next/server";
 
 import { db } from "@/lib/db";
@@ -136,7 +137,7 @@ export async function GET(
       // Always known now, where S3 only sometimes reported it.
       "content-length": String(file.size),
       // Never let a browser decide to render a model file as something else.
-      "content-disposition": `attachment; filename="${story.filename.replace(/"/g, "")}"`,
+      "content-disposition": contentDisposition(story.filename),
       "cache-control": "private, no-store",
     },
   });
