@@ -121,7 +121,7 @@ export default async function StoryPage({
 
             {user.role === "admin" && story.filename.toLowerCase().endsWith(".3mf") && (
               <section className="mt-[13.2px] rounded-card border-2 border-ink bg-porcelain p-[13.2px]">
-                <h2 className="m-0 font-display text-[17px] text-ink">AD5X conversion</h2>
+                <h2 className="m-0 font-display text-[17px] text-ink">3MF conversion</h2>
                 <p className="mt-[6px] font-mono text-[12px] text-ink-2">
                   {conversion
                     ? conversion.status === "pending"
@@ -129,13 +129,13 @@ export default async function StoryPage({
                       : conversion.status === "processing"
                         ? "Converting — refresh the ticket to see results."
                         : conversion.status === "completed"
-                          ? "Converted with the bundled AD5X defaults."
+                          ? "Converted for the configured printer at the time of conversion."
                           : "Conversion failed. The original 3MF is still available."
                     : "No conversion job (older ticket or conversion disabled)."}
                 </p>
                 {conversion?.status === "completed" && (
                   <div className="mt-[8px] flex flex-wrap gap-[13.2px]">
-                    <a className="font-mono text-[13px] font-bold text-cherry-dk underline" href={`/api/conversions/${story.id}/model`}>Download AD5X 3MF</a>
+                    <a className="font-mono text-[13px] font-bold text-cherry-dk underline" href={`/api/conversions/${story.id}/model`}>Download converted 3MF</a>
                     <a className="font-mono text-[13px] font-bold text-cherry-dk underline" href={`/api/conversions/${story.id}/report`}>Conversion report</a>
                   </div>
                 )}
