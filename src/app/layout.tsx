@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 
+import { ShareWorker } from "@/components/share-worker";
 import { SourceLink } from "@/components/source-link";
 import { sourceUrl } from "@/lib/runtime";
 
@@ -73,6 +74,7 @@ export default function RootLayout({
       className={`${script.variable} ${slab.variable} ${archivo.variable} ${courier.variable}`}
     >
       <body className="plate flex min-h-screen flex-col bg-cream text-ink antialiased">
+        <ShareWorker />
         <div className="flex-1">{children}</div>
         {/* AGPL-3.0 section 13 wants the source offer in front of people using
             the app over a network. In the root layout it reaches every page,

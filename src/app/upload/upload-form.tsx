@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { takeSharedDraft } from "@/lib/share-draft";
 
 import {
   DEFAULT_STORY_PRIORITY,
@@ -201,6 +202,35 @@ export function UploadForm({
     // One model per ticket: a file from disk replaces a file picked from a link.
     setLinked({ kind: "idle" });
   }, []);
+
+  const shareHandled = useRef(false);
+  useEffect(() => {
+    if (again || shareHandled.current) return;
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get("shared");
+    if (!id) return;
+    shareHandled.current = true;
+    if (id === "unavailable") {
+      setPhase({ kind: "error", message: "Sharing is not ready yet. Open PPP again and retry, or pick the file below." });
+    } else {
+      void takeSharedDraft(id).then((draft) => {
+        if (!draft) throw new Error("Missing draft");
+        if (draft.file) {
+          accept(draft.file);
+          setTitle((current) => current || draft.file!.name.replace(/\\.[^.]+$/, "").slice(0, 120));
+        }
+        if (draft.url) {
+          if (!draft.file && identifySource(draft.url, importSources)) setLink(draft.url);
+          else setNote((current) => current || draft.url!.slice(0, 2000));
+        }
+        if (!draft.file && (!draft.url || !identifySource(draft.url, importSources))) {
+          setPhase({ kind: "error", message: "Link received. Download the model from its website and attach the file to continue." });
+        }
+      }).catch(() => setPhase({ kind: "error", message: "The shared file expired or could not be read. Share it again or pick it below." }));
+    }
+    url.searchParams.delete("shared");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, [accept, again, importSources]);
 
   const sourceNames = importSources.map((s) => SOURCE_LABEL[s]).join(" or ");
   const picked =
