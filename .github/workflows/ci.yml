@@ -223,7 +223,7 @@ jobs:
         run: docker build --target ad5x-worker -t ppp-ad5x-worker:ci .
       - name: Exercise real Rust binary inside non-root worker
         run: |
-          docker run --rm --network none --read-only --tmpfs /tmp:size=512m,mode=1777 \
+          docker run --rm --network none --read-only --tmpfs /tmp:exec,size=512m,mode=1777 \
             --cap-drop ALL --security-opt no-new-privileges --memory 768m \
             -v "$PWD/services/3mf-converter:/tests:ro" \
             -e UNIVERSAL_ENGINE=/usr/local/bin/3mf-convert \
