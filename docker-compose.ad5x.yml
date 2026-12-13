@@ -6,7 +6,7 @@
 # docker compose --env-file .env.docker \
 #   -f docker-compose.prod.yml -f docker-compose.ad5x.yml up -d
 #
-# Worker image bundles a pinned, reviewed 3MF-to-AD5X engine at build time.
+# Worker image bundles a pinned native Universal Converter at build time.
 services:
   db:
     # PPP's app still uses default networking; the converter may only reach
@@ -38,8 +38,10 @@ services:
     environment:
       DATABASE_URL: postgresql://ppp:${DB_PASSWORD:?set DB_PASSWORD}@db:5432/ppp?schema=public
       MODELS_ROOT: /uploads
+      CONVERTER_REFERENCE: /references/default.3mf
     volumes:
       - ${DATA_ROOT:-./data}/uploads:/uploads
+      - ${DATA_ROOT:-./data}/converter/references:/references:ro
     depends_on:
       db:
         condition: service_healthy

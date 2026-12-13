@@ -219,8 +219,17 @@ jobs:
         env:
           AD5X_ENGINE_DIR: ${{ runner.temp }}/ad5x-engine
         run: python3 -m unittest discover -s services/3mf-converter -p 'test_*.py' -v
-      - name: Build non-root AD5X conversion worker with pinned engine
+      - name: Build non-root universal conversion worker with pinned engine
         run: docker build --target ad5x-worker -t ppp-ad5x-worker:ci .
+      - name: Exercise real Rust binary inside non-root worker
+        run: |
+          docker run --rm --network none --read-only --tmpfs /tmp:exec,size=512m,mode=1777 \
+            --cap-drop ALL --security-opt no-new-privileges --memory 768m \
+            -v "$PWD/services/3mf-converter:/tests:ro" \
+            -e UNIVERSAL_ENGINE=/usr/local/bin/3mf-convert \
+            -e PYTHONDONTWRITEBYTECODE=1 \
+            --entrypoint python3 ppp-ad5x-worker:ci \
+            -m unittest discover -s /tests -p test_universal.py -v
       - name: Validate isolated staging Compose overlay
         run: |
           cp .env.docker.example .env.docker

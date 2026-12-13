@@ -1,12 +1,12 @@
 /**
- * Durable, single-process AD5X conversion worker.
+ * Durable, single-process universal 3MF conversion worker.
  *
  * Polls Prisma for 3MF conversion jobs. The story and the original upload
  * are never changed. A job is claimed by an atomic conditional update,
  * allowing safe contention if two workers happen to run.
  */
 import { execFile } from "node:child_process";
-import { mkdir, rm, stat } from "node:fs/promises";
+import { mkdir, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { PrismaClient } from "@prisma/client";
@@ -14,7 +14,8 @@ import { PrismaClient } from "@prisma/client";
 const execFileAsync = promisify(execFile);
 const db = new PrismaClient();
 const root = path.resolve(process.env.MODELS_ROOT ?? "/uploads");
-const engine = "/engine/bambu2ad5x.py";
+const engine = "/usr/local/bin/3mf-convert";
+const reference = process.env.CONVERTER_REFERENCE ?? "/references/default.3mf";
 const staleAfterMs = 15 * 60 * 1000;
 const pollMs = 5000;
 let stopping = false;
@@ -81,10 +82,10 @@ async function runJob(job: { id: string; storyId: number }) {
   await rm(destination, { recursive: true, force: true });
   await mkdir(destination, { recursive: true, mode: 0o755 });
 
-  await execFileAsync("python3", [
-    "/app/convert.py", source, destination, "--engine", engine, "--timeout", "180",
+  const { stdout } = await execFileAsync("python3", [
+    "/app/convert.py", source, destination, "--engine", engine, "--reference", reference, "--timeout", "180",
   ], {
-    timeout: 210000,
+    timeout: 240000,
     maxBuffer: 1024 * 1024,
     // Do not pass the Prisma worker's DATABASE_URL or any application secrets
     // to the third-party Python conversion engine.
@@ -96,7 +97,12 @@ async function runJob(job: { id: string; storyId: number }) {
     },
   });
 
-  const convertedKey = `${relative}/converted.3mf`;
+  const { printer_suffix: suffix } = JSON.parse(stdout);
+  if (typeof suffix !== "string" || !/^[A-Za-z0-9_]{1,64}$/.test(suffix)) {
+    throw new Error("Invalid converter printer suffix");
+  }
+  const convertedKey = `${relative}/converted_${suffix}.3mf`;
+  await rename(safePath(`${relative}/converted.3mf`), safePath(convertedKey));
   const reportKey = `${relative}/conversion.report.txt`;
   const [converted, report] = await Promise.all([
     stat(safePath(convertedKey)),
@@ -116,11 +122,11 @@ async function runJob(job: { id: string; storyId: number }) {
       reportStorageKey: reportKey,
     },
   });
-  console.info(`[ad5x] converted story ${job.storyId}`);
+  console.info(`[3mf] converted story ${job.storyId}`);
 }
 
 async function main() {
-  console.info("[ad5x] conversion worker started");
+  console.info("[3mf] conversion worker started");
   while (!stopping) {
     try {
       const job = await claimJob();
@@ -129,7 +135,7 @@ async function main() {
           await runJob(job);
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
-          console.error(`[ad5x] story ${job.storyId} failed: ${message}`);
+          console.error(`[3mf] story ${job.storyId} failed: ${message}`);
           // If a ticket was withdrawn during conversion, its DB row has
           // cascaded away; remove any output written after withdrawal.
           // Also clean up partial output from ordinary conversion failures.
@@ -140,7 +146,7 @@ async function main() {
               });
             }
           } catch (cleanupError) {
-            console.error("[ad5x] couldn't clean partial artifacts", cleanupError);
+            console.error("[3mf] couldn't clean partial artifacts", cleanupError);
           }
           try {
             await db.modelConversion.update({
@@ -149,13 +155,13 @@ async function main() {
             });
           } catch (dbError) {
             // A temporary DB outage leaves "processing" for stale-job recovery.
-            console.error("[ad5x] couldn't persist failure", dbError);
+            console.error("[3mf] couldn't persist failure", dbError);
           }
         }
         continue;
       }
     } catch (error) {
-      console.error("[ad5x] queue poll failed", error);
+      console.error("[3mf] queue poll failed", error);
     }
     await new Promise((resolve) => setTimeout(resolve, pollMs));
   }
@@ -163,7 +169,7 @@ async function main() {
 }
 
 main().catch(async (error) => {
-  console.error("[ad5x] fatal error", error);
+  console.error("[3mf] fatal error", error);
   await db.$disconnect();
   process.exitCode = 1;
 });

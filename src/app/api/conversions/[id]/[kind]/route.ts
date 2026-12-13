@@ -9,7 +9,7 @@ import { record } from "@/lib/audit";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Admin-only retrieval of generated AD5X project and conversion report. */
+/** Admin-only retrieval of generated printer project and conversion report. */
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string; kind: string }> },
@@ -54,9 +54,11 @@ export async function GET(
     detail: { kind },
   });
 
+  // Historical artifacts have the old generic storage name and were AD5X-only.
+  const suffix = conversion.outputStorageKey?.match(/\/converted_([A-Za-z0-9_]{1,64})\.3mf$/)?.[1] ?? "AD5X";
   const filename = kind === "model"
-    ? `${storyRef(storyId)}_AD5X.3mf`
-    : `${storyRef(storyId)}_AD5X.report.txt`;
+    ? `${storyRef(storyId)}_${suffix}.3mf`
+    : `${storyRef(storyId)}_${suffix}.report.txt`;
 
   return new NextResponse(Readable.toWeb(file.stream) as ReadableStream<Uint8Array>, {
     headers: {

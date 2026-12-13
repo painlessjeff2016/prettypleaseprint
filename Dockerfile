@@ -211,18 +211,25 @@ CMD ["node", "server.js"]
 
 
 # ---------------------------------------------------------------------------
-# Persistent AD5X conversion worker. Bundles the exact verified fork
-# revision, including HueForge layer-switch preservation and the owner's
-# Flashforge AD5X/KilnOS Adaptive Purge machine template. No network access is needed at run
-# time and the engine cannot drift when a Git branch moves.
+# Build the pinned universal CLI for Alpine/musl, not a glibc desktop binary.
+FROM rust:alpine AS universal-engine
+RUN apk add --no-cache git build-base pkgconf
+WORKDIR /engine-src
+RUN git init && git remote add origin https://github.com/painlessjeff2016/3MF-Universal-Converter.git \
+ && git fetch --depth=1 origin 9453526d0b1496d29138de02d6834153e292e64d \
+ && git checkout --detach FETCH_HEAD \
+ && test "$(git rev-parse HEAD)" = 9453526d0b1496d29138de02d6834153e292e64d \
+ && cargo build --release --locked -p converter-cli \
+ && target/release/3mf-convert --version | grep -Fx 'converter-cli 0.3.0'
+
+# Keep the existing Compose target and queue for backward compatibility.
 FROM migrator AS ad5x-worker
 RUN apk add --no-cache python3 ca-certificates
 COPY scripts/3mf-worker.ts ./scripts/3mf-worker.ts
 COPY services/3mf-converter/convert.py /app/convert.py
-COPY services/3mf-converter/fetch-engine.py /app/fetch-engine.py
-RUN python3 /app/fetch-engine.py /engine \
- && chmod -R a+rX /engine \
- && rm /app/fetch-engine.py
+COPY --from=universal-engine /engine-src/target/release/3mf-convert /usr/local/bin/3mf-convert
+COPY --from=universal-engine /engine-src/LICENSE /engine/LICENSE
+RUN 3mf-convert --version | grep -Fx 'converter-cli 0.3.0'
 ENV MODELS_ROOT=/uploads PYTHONDONTWRITEBYTECODE=1 TMPDIR=/tmp
 USER 1001:1001
 CMD ["./node_modules/.bin/tsx", "scripts/3mf-worker.ts"]
