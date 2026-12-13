@@ -8,11 +8,12 @@
  * rather than re-implementing them.
  */
 
-export const IMPORT_SOURCES = ["printables"] as const;
+export const IMPORT_SOURCES = ["printables", "makerworld"] as const;
 export type ImportSource = (typeof IMPORT_SOURCES)[number];
 
 export const SOURCE_LABEL: Record<ImportSource, string> = {
   printables: "Printables",
+  makerworld: "MakerWorld",
 };
 
 /**
@@ -78,6 +79,20 @@ export function parsePrintablesUrl(raw: string): { modelId: string } | null {
   return match ? { modelId: match[1]! } : null;
 }
 
+const MAKERWORLD_PATH = /^\/(?:[a-z]{2}\/)?models\/(\d{1,12})(?:-[^/]*)?\/?$/;
+
+export function parseMakerworldUrl(raw: string): { modelId: string } | null {
+  try {
+    const url = new URL(raw.trim());
+    if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+    if (!["makerworld.com", "www.makerworld.com"].includes(url.hostname)) return null;
+    const match = MAKERWORLD_PATH.exec(url.pathname);
+    return match ? { modelId: match[1]! } : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Which source a link belongs to, among the ones given. */
 export function identifySource(
   raw: string,
@@ -86,6 +101,10 @@ export function identifySource(
   if (enabled.includes("printables")) {
     const parsed = parsePrintablesUrl(raw);
     if (parsed) return { source: "printables", modelId: parsed.modelId };
+  }
+  if (enabled.includes("makerworld")) {
+    const parsed = parseMakerworldUrl(raw);
+    if (parsed) return { source: "makerworld", modelId: parsed.modelId };
   }
   return null;
 }
@@ -106,7 +125,11 @@ export function trustedSourceLink(stored: string | null | undefined): { href: st
   } catch {
     return null;
   }
-  if (url.protocol !== "https:" || url.hostname !== "www.printables.com") return null;
+  if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+  if (url.hostname === "makerworld.com" && parseMakerworldUrl(stored)) {
+    return { href: url.toString(), label: SOURCE_LABEL.makerworld };
+  }
+  if (url.hostname !== "www.printables.com") return null;
   if (!PRINTABLES_PATH.test(url.pathname)) return null;
   return { href: url.toString(), label: SOURCE_LABEL.printables };
 }

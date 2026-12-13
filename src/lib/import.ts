@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { listMakerworld, mintMakerworldDownload } from "@/lib/import-makerworld";
 
 import {
   SOURCE_LABEL,
@@ -210,7 +211,7 @@ const LINK_MUTATION =
   "$source: DownloadSourceEnum!) { getDownloadLink(id: $id, printId: $printId, " +
   "fileType: $fileType, source: $source) { ok output { link } } }";
 
-export type ImportableFile = { id: string; name: string; size: number; tooLarge: boolean };
+export type ImportableFile = { id: string; name: string; size: number | null; tooLarge: boolean };
 
 export type ImportListing = {
   source: ImportSource;
@@ -284,7 +285,9 @@ export async function listImportable(rawUrl: unknown): Promise<ImportListing> {
   const enabled = importSourcesOrRefuse();
   const found = typeof rawUrl === "string" ? identifySource(rawUrl, enabled) : null;
   if (!found) throw problem(422, NOT_A_LINK(enabled));
-  return listPrintables(found.modelId);
+  return found.source === "makerworld"
+    ? listMakerworld(found.modelId, readCapped)
+    : listPrintables(found.modelId);
 }
 
 /**
@@ -306,12 +309,34 @@ export async function fetchImportable(
   if (!/^\d{1,12}$/.test(fileId)) throw problem(400, "Say which file to import.");
   const file = listing.files.find((candidate) => candidate.id === fileId);
   if (!file) throw problem(404, "That file is not one of that model's printable files.");
-  if (file.tooLarge) {
+  if (file.tooLarge && file.size !== null) {
     throw problem(
       413,
       `That file is ${formatBytes(file.size)} — the limit is ${formatBytes(MAX_UPLOAD_BYTES)}.`,
     );
   }
+
+  if (listing.source === "makerworld") {
+    const { url, name } = await mintMakerworldDownload(file.id, readCapped);
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        headers: { "user-agent": userAgent() },
+        redirect: "error",
+        signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+      });
+    } catch {
+      throw problem(502, `MakerWorld did not deliver the file. ${UPLOAD_INSTEAD}`);
+    }
+    if (response.status !== 200) {
+      await response.body?.cancel().catch(() => {});
+      throw problem(502, `MakerWorld download answered ${response.status}. ${UPLOAD_INSTEAD}`);
+    }
+    const bytes = await readCapped(response, MAX_UPLOAD_BYTES).catch(() => null);
+    if (!bytes || !bytes.length) throw problem(502, `MakerWorld file was empty, incomplete or over the upload limit. ${UPLOAD_INSTEAD}`);
+    return { name, bytes, listing };
+  }
+  if (file.size === null) throw unavailable("did not list a file size");
 
   const minted = LinkSchema.safeParse(
     await graphql(LINK_MUTATION, {

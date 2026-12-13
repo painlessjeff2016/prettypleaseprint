@@ -56,7 +56,7 @@ type Phase =
 type Listing = {
   source: ImportSource;
   model: { id: string; name: string; url: string; author: string | null; license: string | null };
-  files: { id: string; name: string; size: number; tooLarge: boolean }[];
+  files: { id: string; name: string; size: number | null; tooLarge: boolean }[];
   otherFiles: number;
 };
 
@@ -517,7 +517,7 @@ export function UploadForm({
                 e.preventDefault();
                 void lookUp();
               }}
-              placeholder="https://www.printables.com/model/…"
+              placeholder={importSources.includes("makerworld") ? "https://makerworld.com/en/models/…" : "https://www.printables.com/model/…"}
               className="min-w-[240px] flex-1 rounded-card border-[3px] border-ink bg-porcelain px-[15px] py-[12px] text-[16px] text-ink placeholder:text-ink-3"
             />
             <Button
@@ -571,7 +571,7 @@ export function UploadForm({
                       >
                         <span className="min-w-0 break-words text-[15px] font-bold">{f.name}</span>
                         <span className="shrink-0 font-mono text-[12px] uppercase tracking-[0.04em]">
-                          {formatBytes(f.size)}
+                          {f.size === null ? "Size checked on download" : formatBytes(f.size)}
                           {f.tooLarge ? ` · over ${formatBytes(MAX_UPLOAD_BYTES)}` : ""}
                         </span>
                       </button>
