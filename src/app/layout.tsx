@@ -61,6 +61,7 @@ export const metadata: Metadata = {
   title: "Pretty Please Print",
   description: "Invite-only 3D print requests for the office.",
   robots: { index: false, follow: false },
+  manifest: "/manifest.webmanifest",
 };
 
 export default function RootLayout({

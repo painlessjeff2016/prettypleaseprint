@@ -1,0 +1,31 @@
+{
+  "id": "/",
+  "name": "Pretty Please Print",
+  "short_name": "PPP",
+  "description": "Invite-only 3D print requests.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff6e9",
+  "theme_color": "#e4322f",
+  "icons": [
+    {
+      "src": "/icons/ppp-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/ppp-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/ppp-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

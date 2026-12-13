@@ -127,7 +127,7 @@ export function middleware(request: NextRequest) {
   // how; there is a probe (A01-anon-api) that an unauthenticated POST to
   // /api/upload comes back 401.
   const isApi = pathname.startsWith("/api/");
-  const isPublic = PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));
+  const isPublic = pathname === "/manifest.webmanifest" || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));
   const hasCookie = getSessionCookie(request, { cookiePrefix: "ppp" });
 
   if (isApi || isPublic || hasCookie) {
